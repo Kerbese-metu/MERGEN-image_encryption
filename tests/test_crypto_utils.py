@@ -1,5 +1,9 @@
+import io
 import unittest
 
+from PIL import Image
+
+from app import _jpeg_to_png
 from crypto_utils import (
     MergenError,
     container_to_png,
@@ -58,6 +62,42 @@ class CryptoUtilsTests(unittest.TestCase):
     def test_invalid_key_length_is_rejected(self):
         with self.assertRaisesRegex(MergenError, "at least 12"):
             encrypt_image(self.image, "photo.png", "short")
+
+    def test_small_animated_gif_round_trip(self):
+        gif = io.BytesIO()
+        frames = [
+            Image.new("P", (2, 2), 0),
+            Image.new("P", (2, 2), 1),
+        ]
+        frames[0].save(
+            gif,
+            format="GIF",
+            save_all=True,
+            append_images=frames[1:],
+            duration=100,
+            loop=0,
+        )
+
+        encrypted = encrypt_image(
+            gif.getvalue(), "small.gif", self.passphrase
+        )
+        filename, decrypted = decrypt_image(encrypted, self.passphrase)
+
+        self.assertEqual(filename, "small.gif")
+        self.assertEqual(decrypted, gif.getvalue())
+
+
+class PreviewTests(unittest.TestCase):
+    def test_jpeg_is_converted_to_png_for_preview(self):
+        jpeg = io.BytesIO()
+        Image.new("RGB", (3, 2), "#336699").save(jpeg, format="JPEG")
+
+        png = _jpeg_to_png(io.BytesIO(jpeg.getvalue()))
+
+        self.assertIsNotNone(png)
+        with Image.open(io.BytesIO(png)) as preview:
+            self.assertEqual(preview.format, "PNG")
+            self.assertEqual(preview.size, (3, 2))
 
 
 if __name__ == "__main__":

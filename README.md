@@ -24,12 +24,11 @@ accounts or prove that someone is a genuine member of a group.
 
 ## Preview support
 
-MERGEN uses Tkinter's built-in image support and does not include Pillow or
-other image-preview libraries. Image formats that the local Tk installation
-can display (commonly PNG and GIF) can be previewed. JPEG, WebP, and other
-formats may not preview on a given system, but the original file can still be
-encrypted and recovered. The preview capability can vary with the Python/Tk
-installation.
+MERGEN uses Tkinter's built-in image support, with Pillow as a fallback for
+JPEG previews. PNG and GIF can be previewed by Tkinter directly; JPEG files are
+converted to PNG in memory before previewing. WebP and other formats may not
+preview on a given system, but the original file can still be encrypted and
+recovered. The preview capability can vary with the Python/Tk installation.
 
 ## Run from source
 

@@ -1,4 +1,5 @@
 import base64
+import io
 import math
 import secrets
 import threading
@@ -7,6 +8,8 @@ import tkinter as tk
 import zlib
 from pathlib import Path
 from tkinter import filedialog, ttk
+
+from PIL import Image, ImageOps
 
 from crypto_utils import (
     MAX_CONTAINER_BYTES,
@@ -17,6 +20,20 @@ from crypto_utils import (
     encrypt_image,
     png_to_container,
 )
+
+
+def _jpeg_to_png(source):
+    try:
+        with Image.open(source) as image:
+            if image.format != "JPEG":
+                return None
+            image.load()
+            converted = ImageOps.exif_transpose(image).convert("RGB")
+            output = io.BytesIO()
+            converted.save(output, format="PNG")
+            return output.getvalue()
+    except (OSError, Image.DecompressionBombError):
+        return None
 
 
 class MergenApp:
@@ -409,7 +426,10 @@ class MergenApp:
         try:
             photo = tk.PhotoImage(file=path)
         except tk.TclError:
-            return None
+            png_data = _jpeg_to_png(path)
+            if png_data is None:
+                return None
+            return self._load_photo_data(png_data)
         return self._fit_photo(photo)
 
     def _load_photo_data(self, image_data):
@@ -417,7 +437,14 @@ class MergenApp:
             encoded = base64.b64encode(image_data).decode("ascii")
             photo = tk.PhotoImage(data=encoded)
         except tk.TclError:
-            return None
+            png_data = _jpeg_to_png(io.BytesIO(image_data))
+            if png_data is None:
+                return None
+            encoded = base64.b64encode(png_data).decode("ascii")
+            try:
+                photo = tk.PhotoImage(data=encoded)
+            except tk.TclError:
+                return None
         return self._fit_photo(photo)
 
     def _fit_photo(self, photo, max_width=None, max_height=None):
