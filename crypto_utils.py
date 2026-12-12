@@ -39,6 +39,10 @@ class MergenError(ValueError):
     """An invalid key, image, or encrypted file shown to the user."""
 
 
+class WrongKeyError(MergenError):
+    """The key does not authenticate this encrypted container."""
+
+
 def _validate_passphrase(passphrase):
     if len(passphrase) < 12:
         raise MergenError("Use a passphrase with at least 12 characters.")
@@ -126,7 +130,7 @@ def decrypt_image(container, passphrase):
     try:
         plaintext = AESGCM(key).decrypt(nonce, ciphertext, header)
     except InvalidTag:
-        raise MergenError(
+        raise WrongKeyError(
             "The key is incorrect, or the encrypted image was changed."
         ) from None
 
@@ -154,6 +158,14 @@ def decrypt_image(container, passphrase):
     if not image_data or len(image_data) > MAX_IMAGE_BYTES:
         raise MergenError("The decrypted image size is invalid.")
     return filename, image_data
+
+
+def decrypt_image_or_fallback(container, passphrase):
+    try:
+        filename, image_data = decrypt_image(container, passphrase)
+        return filename, image_data, False
+    except WrongKeyError:
+        return "fallback-image.png", container_to_png(container), True
 
 
 def _png_chunk(chunk_type, data):

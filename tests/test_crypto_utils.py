@@ -8,6 +8,7 @@ from crypto_utils import (
     MergenError,
     container_to_png,
     decrypt_image,
+    decrypt_image_or_fallback,
     encrypt_image,
     png_to_container,
 )
@@ -38,6 +39,18 @@ class CryptoUtilsTests(unittest.TestCase):
 
         with self.assertRaisesRegex(MergenError, "key is incorrect"):
             decrypt_image(encrypted, "a different strong passphrase")
+
+    def test_wrong_key_produces_fallback_image(self):
+        encrypted = encrypt_image(self.image, "photo.png", self.passphrase)
+
+        filename, fallback, used_fallback = decrypt_image_or_fallback(
+            encrypted, "a different strong passphrase"
+        )
+
+        self.assertTrue(used_fallback)
+        self.assertEqual(filename, "fallback-image.png")
+        self.assertEqual(fallback, container_to_png(encrypted))
+        self.assertEqual(png_to_container(fallback), encrypted)
 
     def test_tampered_container_is_rejected(self):
         encrypted = bytearray(

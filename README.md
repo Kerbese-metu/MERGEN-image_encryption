@@ -64,6 +64,9 @@ it is not a macOS, Linux, or Raspberry Pi executable.
   **AES-256-GCM**. GCM also detects an incorrect key or modified encrypted data.
 - The entered key is converted to an AES key using
   **PBKDF2-HMAC-SHA-256**, a fresh random 16-byte salt, and 600,000 iterations.
+- If a key does not match during app decryption, MERGEN creates a fallback
+  noisy PNG instead of showing a "wrong key" error. The fallback is not the
+  original image; save it only if that result is wanted.
 - Every encryption uses a fresh random 12-byte nonce as well as a fresh salt.
   Consequently, encrypting the same image with the same key produces different
   ciphertext each time. This randomness is intentional; deterministic

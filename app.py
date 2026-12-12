@@ -16,7 +16,7 @@ from crypto_utils import (
     MAX_IMAGE_BYTES,
     MergenError,
     container_to_png,
-    decrypt_image,
+    decrypt_image_or_fallback,
     encrypt_image,
     png_to_container,
 )
@@ -729,8 +729,15 @@ class MergenApp:
                 )
             if encrypted_path.suffix.lower() == ".png":
                 encrypted = png_to_container(encrypted)
-            filename, image_data = decrypt_image(encrypted, passphrase)
-            return filename, image_data, container_to_png(encrypted)
+            filename, image_data, used_fallback = (
+                decrypt_image_or_fallback(encrypted, passphrase)
+            )
+            return (
+                filename,
+                image_data,
+                container_to_png(encrypted),
+                used_fallback,
+            )
 
         self._run_worker(
             self.decrypt_button,
@@ -741,10 +748,13 @@ class MergenApp:
         )
 
     def _decrypted(self, result):
-        filename, image_data, encrypted_png = result
+        filename, image_data, encrypted_png, used_fallback = result
         self.decrypted_image = filename, image_data
         self.save_decrypted_button.configure(state="normal")
-        self.decrypt_status.set(f"Decrypted: {filename}")
+        if used_fallback:
+            self.decrypt_status.set(f"Decryption result: {filename}")
+        else:
+            self.decrypt_status.set(f"Decrypted: {filename}")
 
         self.encrypted_photo = self._load_photo_data(encrypted_png)
         self.original_photo = self._load_photo_data(image_data)
