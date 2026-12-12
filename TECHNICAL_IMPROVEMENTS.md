@@ -19,6 +19,22 @@ have been implemented.
   would require a compatibility path for existing `MRGEN001` files.
 - Document the threat model and explicitly distinguish password security,
   file integrity, and identity/authentication claims.
+- Define protocol-domain separation for future container versions. Bind the
+  format name, version, algorithm identifiers, and application context to the
+  authenticated data so a container cannot be silently reused in a different
+  protocol or application.
+- Decide whether future protocol versions derive separate key roles. For
+  example, a protocol that adds a separate MAC or signature should derive
+  independent keys rather than reuse the AES-GCM key for unrelated purposes.
+- Add a protocol experiment that is separate from the current app format.
+  Keep the current `MRGEN001` behavior stable while testing a versioned
+  proposal, its parser, and compatibility rules.
+- Define downgrade protection before introducing a new container version.
+  A new parser should not accept an older format unless the compatibility
+  policy is explicit and the older format's security limitations are known.
+- Do not design a new cipher or authentication primitive for the app. A custom
+  protocol can define container fields, key roles, versioning, and validation,
+  while using established primitives such as AES-GCM and PBKDF2 or Argon2.
 - Avoid keeping passphrases in `tk.StringVar` longer than necessary. Review
   whether the UI can clear key values after operations without harming
   expected user behavior.
@@ -30,6 +46,20 @@ have been implemented.
 - Add a formal container specification with byte offsets, limits, and
   compatibility rules. The current constants and parsing code should be
   reviewed against that specification.
+- Specify every future header field as a fixed-width, byte-exact layout.
+  Include field offsets, endianness, valid ranges, reserved bits, and the
+  exact bytes covered by authentication.
+- Specify an explicit parser state machine for future versions. Reject
+  unsupported versions, unknown flags, impossible sizes, trailing bytes, and
+  inconsistent fields before attempting decryption.
+- Add deterministic test vectors for a future protocol version. Tests should
+  cover exact header bytes, known plaintext/ciphertext samples, wrong keys,
+  tampering of every authenticated field, truncated files, and appended data.
+- Define a tamper-response policy separately from cryptographic rejection.
+  Structural corruption should fail explicitly; wrong-key fallback behavior
+  should not conceal a malformed container or make a damaged file appear
+  valid. A destructive "trap" is not needed and can destroy a legitimate file
+  after accidental modification.
 - Validate image bytes by content as well as filename extension. The app
   intentionally preserves original bytes, but a filename-only extension check
   can accept mislabeled or malformed files.
@@ -41,6 +71,9 @@ have been implemented.
 - Add malformed-container and malformed-PNG fuzz tests. The parser already
   rejects many invalid cases, but fuzzing would find edge cases in offsets,
   chunk sizes, and decompression.
+- Add differential tests for a future protocol implementation. Feed the same
+  valid and malformed containers to the reference parser and the new parser,
+  and require identical accept/reject decisions and bounded error behavior.
 
 ## Preview and image support
 
